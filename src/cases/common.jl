@@ -113,3 +113,92 @@ function two_agent_visual_model(
         (agents = agents, capture_region = capture_region, times = times) :
         (agents = agents, capture_region = capture_region, times = times, boundary = boundary)
 end
+
+# ----------------------------------------------------------------------------
+# Solver-agnostic coupled objectives.
+#
+# ALGAMES hands a cost the JOINT state/control vectors. FALCON hands it the
+# player's OWN `(x_k, u_k)` and puts every player's whole trajectory in
+# `p.z_full` (flat per-player blocks of stride n_x + n_u, `p.timestep` the node;
+# terminal costs get `p` without `timestep`). `_joint_state`/`_joint_control`
+# rebuild the joint vectors in the second case, so a cost written once against
+# the joint vector (the cross-player coupling of pursuit, interception, ...) runs
+# on both.
+# ----------------------------------------------------------------------------
+
+function _joint_state(x, p, i::Int, nxs, nus)
+    length(x) == sum(nxs) && return x
+    (p isa NamedTuple && hasproperty(p, :z_full)) ||
+        error("coupled cost got an own-state vector but no `p.z_full`; cannot rebuild the joint state")
+    z = p.z_full
+    k = hasproperty(p, :timestep) ? p.timestep : (length(z[1]) - nxs[1]) ÷ (nxs[1] + nus[1])
+    return vcat((j == i ? x : z[j][k*(nxs[j]+nus[j])+1:k*(nxs[j]+nus[j])+nxs[j]] for j in eachindex(nxs))...)
+end
+
+function _joint_control(u, i::Int, nus)
+    length(u) == sum(nus) && return u
+    uj = zeros(eltype(u), sum(nus))
+    o = sum(nus[1:i-1]; init = 0)
+    uj[o+1:o+nus[i]] .= u
+    return uj
+end
+
+"""
+    solver_agnostic_objective(obj, i, nxs, nus) -> PlayerObjective
+
+Wrap player `i`'s objective (written against the JOINT state/control) so it also works for solvers that pass a player's
+own `(x, u)` plus `p.z_full` (FALCON). Analytic gradients/Hessians of `obj` are dropped (automatic differentiation is used).
+"""
+function solver_agnostic_objective(obj::DifferentialGamesBase.PlayerObjective, i::Int, nxs, nus)
+    sc, tc = obj.stage_cost.func, obj.terminal_cost.func
+    stage = DifferentialGamesBase.NonlinearStageCost(
+        (x, u, p, t) -> sc(_joint_state(x, p, i, nxs, nus), _joint_control(u, i, nus), p, t); is_separable = false)
+    term = DifferentialGamesBase.NonlinearTerminalCost((x, p) -> tc(_joint_state(x, p, i, nxs, nus), p))
+    return DifferentialGamesBase.PlayerObjective(i, stage, term, obj.scaling)
+end
+
+# ----------------------------------------------------------------------------
+# Solver-agnostic dynamics.
+#
+# A `SeparableDynamics` player function is the CONTINUOUS right-hand side ẋ = f(x, u) for ALGAMES (which integrates it
+# with one RK4 step per `dt`), but FALCON uses the same function as the DISCRETE one-step map x₊ = f(x, u) and calls it
+# with `p = (player, timestep[, z_full])`. `step_aware_dynamics` returns a function that is the continuous RHS for
+# every caller that passes no such `p`, and the one-step RK4 map (the same scheme ALGAMES uses, zero-order hold on `u`) when
+# `p` carries `:timestep` — so one game definition is correct for both.
+# ----------------------------------------------------------------------------
+
+_wants_step_map(p) = p isa NamedTuple && hasproperty(p, :timestep)
+
+"""
+    step_aware_dynamics(f, dt) -> g
+
+`g(x, u, p, t) = f(x, u, p, t)` (continuous RHS), except when `p` is a `(player, timestep, ...)` NamedTuple
+(FALCON), where it returns the RK4 step `x₊` over `dt`.
+"""
+function step_aware_dynamics(f, dt::Real)
+    return function (x, u, p, t)
+        _wants_step_map(p) || return f(x, u, p, t)
+        k1 = f(x, u, p, t)
+        k2 = f(x .+ (dt / 2) .* k1, u, p, t)
+        k3 = f(x .+ (dt / 2) .* k2, u, p, t)
+        k4 = f(x .+ dt .* k3, u, p, t)
+        return x .+ (dt / 6) .* (k1 .+ 2 .* k2 .+ 2 .* k3 .+ k4)
+    end
+end
+
+"""
+    agnostic_control_bounds(i, nus, lower, upper) -> PrivateInequality
+
+Box bound `lower ≤ uᵢ ≤ upper` on player `i`'s control that reads the right block whether handed the JOINT control
+(evaluator, ALGAMES: player `i`'s block starts at `sum(nus[1:i-1])`) or the player's OWN control (FALCON). `ControlBounds` /
+`control_bounds` carry a single offset and so cannot be both.
+"""
+function agnostic_control_bounds(i::Int, nus, lower::AbstractVector, upper::AbstractVector)
+    nu_tot = sum(nus); o = sum(nus[1:i-1]; init = 0); m = nus[i]
+    lo, hi = collect(Float64, lower), collect(Float64, upper)
+    return DifferentialGamesBase.PrivateInequality(i;
+        func = (x, u, _, _) -> begin
+            ui = length(u) == nu_tot ? u[o+1:o+m] : u
+            vcat(lo .- ui, ui .- hi)
+        end, dim = 2m, is_convex = true)
+end

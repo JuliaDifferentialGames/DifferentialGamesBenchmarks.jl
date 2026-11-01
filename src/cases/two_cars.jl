@@ -30,22 +30,18 @@ function _build_game_of_two_cars_nominal()
     p1_stage = DifferentialGamesBase.maintain_proximity(; i_offset = 0, j_offset = 3, pos_dim = 2,
                                                            d_max = 0.3, weight = 1.0) +
                DifferentialGamesBase.regularize_input(R; control_offset = 0, control_dim = 1)
-    p1_obj = DifferentialGamesBase.minimize(p1_stage; player_id = 1)
+    p1_obj = solver_agnostic_objective(DifferentialGamesBase.minimize(p1_stage; player_id = 1), 1, (3, 3), (1, 1))
 
     p2_stage = DifferentialGamesBase.avoid_proximity(; i_offset = 0, j_offset = 3, pos_dim = 2,
                                                         d_min = GAME_OF_TWO_CARS_CAPTURE_RADIUS, weight = 1.0) +
                DifferentialGamesBase.regularize_input(R; control_offset = 1, control_dim = 1)
-    p2_obj = DifferentialGamesBase.minimize(p2_stage; player_id = 2)
+    p2_obj = solver_agnostic_objective(DifferentialGamesBase.minimize(p2_stage; player_id = 2), 2, (3, 3), (1, 1))
 
-    turn_bound_1 = DifferentialGamesBase.control_bounds(
-        1; control_offset = 0, control_dim = 1, lower = [-_TC_TURN_RATE_MAX], upper = [_TC_TURN_RATE_MAX],
-    )
-    turn_bound_2 = DifferentialGamesBase.control_bounds(
-        2; control_offset = 1, control_dim = 1, lower = [-_TC_TURN_RATE_MAX], upper = [_TC_TURN_RATE_MAX],
-    )
+    turn_bound_1 = agnostic_control_bounds(1, (1, 1), [-_TC_TURN_RATE_MAX], [_TC_TURN_RATE_MAX])
+    turn_bound_2 = agnostic_control_bounds(2, (1, 1), [-_TC_TURN_RATE_MAX], [_TC_TURN_RATE_MAX])
 
-    car1 = DifferentialGamesBase.Player{Float64}(1, 3, 1, x0_p1, _car_dynamics, p1_obj, [turn_bound_1])
-    car2 = DifferentialGamesBase.Player{Float64}(2, 3, 1, x0_p2, _car_dynamics, p2_obj, [turn_bound_2])
+    car1 = DifferentialGamesBase.Player{Float64}(1, 3, 1, x0_p1, step_aware_dynamics(_car_dynamics, 0.1), p1_obj, [turn_bound_1])
+    car2 = DifferentialGamesBase.Player{Float64}(2, 3, 1, x0_p2, step_aware_dynamics(_car_dynamics, 0.1), p2_obj, [turn_bound_2])
 
     return DifferentialGamesBase.DifferentialGame([car1, car2], 5.0, 0.1)
 end

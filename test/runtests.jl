@@ -10,5 +10,12 @@ using Test
     include("lq_formation_test.jl")
     include("stochastic_lq_test.jl")
     include("falcon_cases_test.jl")
+    include("hc_obstacles_test.jl")
+    include("drone_racing_test.jl")
+    include("spacecraft_test.jl")
+    include("reference_lq_test.jl")
+    include("marl_cases_test.jl")
+    include("falcon_agreement_test.jl")
+    include("metadata_test.jl")
     include("viz_smoke_test.jl")
 end

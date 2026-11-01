@@ -39,13 +39,18 @@ include("viz_interface.jl")
 include("cases/common.jl")
 include("cases/simple_pursuit.jl")
 include("cases/homicidal_chauffeur.jl")
+include("cases/homicidal_chauffeur_obstacles.jl")
 include("cases/two_cars.jl")
 include("cases/lady_in_the_lake.jl")
 include("cases/lq_formation.jl")
 include("cases/stochastic_lq.jl")
+include("cases/reference_lq.jl")
 include("cases/hallway_passing.jl")
 include("cases/racing.jl")
+include("cases/drone_racing.jl")
+include("cases/spacecraft.jl")
 include("cases/falcon_suite.jl")
+include("cases/metadata.jl")
 
 export
     CaseID,
@@ -97,6 +102,9 @@ export
     time_to_capture,
     escape_flag,
     capture_evaluator,
+    solver_agnostic_objective,
+    step_aware_dynamics,
+    agnostic_control_bounds,
     two_agent_visual_model,
     SIMPLE_PURSUIT_NOMINAL_V1,
     SIMPLE_PURSUIT_CAPTURE_RADIUS,
@@ -104,6 +112,15 @@ export
     HOMICIDAL_CHAUFFEUR_NOMINAL_V1,
     HOMICIDAL_CHAUFFEUR_CAPTURE_RADIUS,
     homicidal_chauffeur_evaluator,
+    HCObstacle,
+    hc_obstacle_set,
+    hc_obstacle_clearance,
+    hc_obstacle_clearance_min,
+    homicidal_chauffeur_obstacle_game,
+    homicidal_chauffeur_obstacle_evaluator,
+    HOMICIDAL_CHAUFFEUR_SINGLE_OBSTACLE_V1,
+    HOMICIDAL_CHAUFFEUR_CORRIDOR_V1,
+    HOMICIDAL_CHAUFFEUR_MULTIPLE_OBSTACLES_V1,
     GAME_OF_TWO_CARS_NOMINAL_V1,
     GAME_OF_TWO_CARS_CAPTURE_RADIUS,
     game_of_two_cars_evaluator,
@@ -156,6 +173,50 @@ export
     austin_benchmark_initial_conditions,
     racing_game_from_ic,
     RACING_AUSTIN_HAIRPIN_V1,
-    HALLWAY_PASSING_COMM_V1
+    HALLWAY_PASSING_COMM_V1,
+    DroneRacingParameters,
+    drone_racing_gates,
+    drone_racing_starts,
+    drone_racing_lane_offset,
+    drone_racing_reference,
+    drone_racing_game,
+    drone_racing_warmstart,
+    drone_racing_gate_metrics,
+    drone_racing_min_separation,
+    drone_racing_max_speed,
+    drone_racing_evaluator,
+    DRONE_RACING_2D_V1,
+    DRONE_RACING_3D_V1,
+    SPACECRAFT_CAPTURE_RADIUS,
+    spacecraft_pursuit_evasion_game,
+    spacecraft_lady_bandit_guard_game,
+    spacecraft_sun_blocking_game,
+    spacecraft_inspection_game,
+    spacecraft_min_distance,
+    spacecraft_delta_v,
+    spacecraft_shadow_fraction,
+    spacecraft_observation,
+    spacecraft_pursuit_evasion_evaluator,
+    spacecraft_lady_bandit_guard_evaluator,
+    spacecraft_sun_blocking_evaluator,
+    spacecraft_inspection_evaluator,
+    sun_direction,
+    face_direction,
+    SPACECRAFT_PURSUIT_EVASION_V1,
+    SPACECRAFT_PURSUIT_EVASION_KEEPOUT_V1,
+    SPACECRAFT_LADY_BANDIT_GUARD_V1,
+    SPACECRAFT_LADY_BANDIT_GUARD_2V2_V1,
+    SPACECRAFT_SUN_BLOCKING_V1,
+    SPACECRAFT_INSPECTION_V1,
+    lq_feedback_nash_costs,
+    lq_reference_cost_error,
+    lq_reference_evaluator,
+    LQ_GENERAL_SUM_V1,
+    LQ_SYMMETRIC_V1,
+    CaseMetadata,
+    CASE_METADATA,
+    register_metadata!,
+    case_metadata,
+    cases_in_family
 
 end

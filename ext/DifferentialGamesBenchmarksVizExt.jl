@@ -59,6 +59,24 @@ function _draw_walls!(ax, spec)
     return ax
 end
 
+# Circular obstacles (filled) and gates (dashed rings), if the visual model carries them.
+function _draw_disks!(ax, spec)
+    θ = range(0, 2π; length = 64)
+    if hasproperty(spec, :obstacles)
+        for o in spec.obstacles
+            poly!(ax, Point2f.(o.center[1] .+ o.radius .* cos.(θ), o.center[2] .+ o.radius .* sin.(θ));
+                  color = (:gray, 0.5), strokecolor = :black, strokewidth = 1)
+        end
+    end
+    if hasproperty(spec, :gates)
+        for g in spec.gates
+            lines!(ax, g.center[1] .+ g.radius .* cos.(θ), g.center[2] .+ g.radius .* sin.(θ);
+                   linestyle = :dot, color = :green)
+        end
+    end
+    return ax
+end
+
 function _draw_agents!(ax, spec; upto::Union{Nothing,Int} = nothing)
     for agent in spec.agents
         pos = upto === nothing ? agent.positions : agent.positions[:, 1:upto]
@@ -76,6 +94,7 @@ end
 function _draw_game!(ax, spec; upto::Union{Nothing,Int} = nothing)
     hasproperty(spec, :boundary) && _draw_boundary!(ax, spec)
     _draw_walls!(ax, spec)
+    _draw_disks!(ax, spec)
     _draw_agents!(ax, spec; upto = upto)
     upto === nothing && _draw_capture_region!(ax, spec)
     return ax
@@ -116,6 +135,7 @@ function DifferentialGamesBenchmarks.animate(
     fig = Figure(size = (600, 500))
     ax = Axis(fig[1, 1]; xlabel = "x", ylabel = "y", aspect = DataAspect())
     _draw_boundary!(ax, spec)
+    _draw_disks!(ax, spec)
     k_obs = Observable(1)
     for agent in spec.agents
         pos = agent.positions

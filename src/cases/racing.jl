@@ -249,8 +249,7 @@ function racing_game(track::RaceTrack = austin_track(), p::RacingParameters = Ra
             -p.w_prog * q[7] + p.w_comp * (opp_s(x) - q[7]) + track_cost(q)
         end)
 
-        bounds = DifferentialGamesBase.ControlBounds(i; control_offset = 0, control_dim = n_u,
-                                                      lower = p.u_min, upper = p.u_max)
+        bounds = agnostic_control_bounds(i, fill(n_u, 2), p.u_min, p.u_max)
         boundary = DifferentialGamesBase.PrivateInequality(i;
             func = (x, _, _, _) -> begin
                 q = own_x(x)
@@ -258,7 +257,7 @@ function racing_game(track::RaceTrack = austin_track(), p::RacingParameters = Ra
                 [ey - track.left(q[7]), -ey - track.right(q[7])]
             end, dim = 2)
 
-        DifferentialGamesBase.PlayerSpec(i, n_x, n_u, q0[i], f,
+        DifferentialGamesBase.PlayerSpec(i, n_x, n_u, q0[i], step_aware_dynamics(f, p.dt),
             DifferentialGamesBase.PlayerObjective(i, stage, term), [bounds, boundary])
     end
 

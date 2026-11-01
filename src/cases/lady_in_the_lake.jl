@@ -47,34 +47,28 @@ function _build_lady_in_the_lake_nominal()
                                 W_ANGLE_STAGE * _litl_angular_alignment(x) +
                                 0.5 * Rs * dot(u, u)
     swimmer_terminal(x, p) = W_RADIAL_TERM * _litl_radial_cost(x) + W_ANGLE_TERM * _litl_angular_alignment(x)
-    swimmer_obj = DifferentialGamesBase.PlayerObjective(
+    swimmer_obj = solver_agnostic_objective(DifferentialGamesBase.PlayerObjective(
         1,
         DifferentialGamesBase.NonlinearStageCost(swimmer_stage),
         DifferentialGamesBase.NonlinearTerminalCost(swimmer_terminal),
-    )
+    ), 1, (2, 1), (2, 1))
 
     pursuer_stage(x, u, p, t) = -W_ANGLE_STAGE * _litl_angular_alignment(x) + 0.5 * Rp * dot(u, u)
     pursuer_terminal(x, p) = -W_ANGLE_TERM * _litl_angular_alignment(x)
-    pursuer_obj = DifferentialGamesBase.PlayerObjective(
+    pursuer_obj = solver_agnostic_objective(DifferentialGamesBase.PlayerObjective(
         2,
         DifferentialGamesBase.NonlinearStageCost(pursuer_stage),
         DifferentialGamesBase.NonlinearTerminalCost(pursuer_terminal),
-    )
+    ), 2, (2, 1), (2, 1))
 
-    swim_bound = DifferentialGamesBase.control_bounds(
-        1; control_offset = 0, control_dim = 2,
-        lower = fill(-_LITL_SWIM_SPEED_MAX, 2), upper = fill(_LITL_SWIM_SPEED_MAX, 2),
-    )
-    shore_bound = DifferentialGamesBase.control_bounds(
-        2; control_offset = 2, control_dim = 1,
-        lower = [-_LITL_SHORE_ANGULAR_RATE_MAX], upper = [_LITL_SHORE_ANGULAR_RATE_MAX],
-    )
+    swim_bound = agnostic_control_bounds(1, (2, 1), fill(-_LITL_SWIM_SPEED_MAX, 2), fill(_LITL_SWIM_SPEED_MAX, 2))
+    shore_bound = agnostic_control_bounds(2, (2, 1), [-_LITL_SHORE_ANGULAR_RATE_MAX], [_LITL_SHORE_ANGULAR_RATE_MAX])
 
     swimmer_dynamics(x, u, p, t) = u          # ẋ = u  (2D velocity control)
     pursuer_dynamics(x, u, p, t) = [u[1]]     # θ̇ = ω  (1D angular rate control)
 
-    swimmer = DifferentialGamesBase.Player{Float64}(1, 2, 2, x0_swimmer, swimmer_dynamics, swimmer_obj, [swim_bound])
-    pursuer = DifferentialGamesBase.Player{Float64}(2, 1, 1, x0_pursuer, pursuer_dynamics, pursuer_obj, [shore_bound])
+    swimmer = DifferentialGamesBase.Player{Float64}(1, 2, 2, x0_swimmer, step_aware_dynamics(swimmer_dynamics, 0.2), swimmer_obj, [swim_bound])
+    pursuer = DifferentialGamesBase.Player{Float64}(2, 1, 1, x0_pursuer, step_aware_dynamics(pursuer_dynamics, 0.2), pursuer_obj, [shore_bound])
 
     return DifferentialGamesBase.DifferentialGame([swimmer, pursuer], 10.0, 0.2)
 end
