@@ -127,28 +127,61 @@ function DifferentialGamesBenchmarks.renderframe(game_or_case, sol, t::Real; pre
 end
 
 function DifferentialGamesBenchmarks.animate(
-    path::AbstractString, game_or_case, sol; fps::Int = 30, preset::Symbol = :conference
+    path::AbstractString, game_or_case, sol; fps::Int = 20, preset::Symbol = :conference, max_frames::Int = 150
 )
     preset = _resolve_preset(preset)
     spec = _spec_for(game_or_case, sol)
     n_steps = size(spec.agents[1].positions, 2)
-    fig = Figure(size = (600, 500))
-    ax = Axis(fig[1, 1]; xlabel = "x", ylabel = "y", aspect = DataAspect())
+    frames = unique(round.(Int, range(1, n_steps; length = min(n_steps, max_frames))))
+    fig = Figure(size = (640, 540))
+    title = Observable("t = 0.00")
+    ax = Axis(fig[1, 1]; xlabel = "x", ylabel = "y", aspect = DataAspect(), title = title)
+    # Static scenery (boundary, walls, obstacles, gates, capture region) first so every frame has the full scene.
     _draw_boundary!(ax, spec)
+    _draw_walls!(ax, spec)
     _draw_disks!(ax, spec)
+    _draw_capture_region!(ax, spec)
     k_obs = Observable(1)
     for agent in spec.agents
         pos = agent.positions
-        xs = @lift(pos[1, 1:$k_obs])
-        ys = @lift(pos[2, 1:$k_obs])
-        lines!(ax, xs, ys; label = agent.label)
+        c = Makie.wong_colors()[mod1(agent.player_id, 7)]
+        lines!(ax, @lift(pos[1, 1:$k_obs]), @lift(pos[2, 1:$k_obs]); color = c, label = agent.label)
+        scatter!(ax, @lift([Point2f(pos[1, $k_obs], pos[2, $k_obs])]); color = c, markersize = 14)
     end
     axislegend(ax)
-    record(fig, path, 1:n_steps; framerate = fps) do k
-        k_obs[] = k
+    times = hasproperty(spec, :times) ? spec.times : collect(1.0:n_steps)
+    # Fix the limits to the full trajectories so the camera does not jump.
+    allpos = reduce(hcat, (a.positions for a in spec.agents))
+    pad = 0.08 * max(maximum(allpos[1, :]) - minimum(allpos[1, :]), maximum(allpos[2, :]) - minimum(allpos[2, :]), 1e-3)
+    xlims = (minimum(allpos[1, :]) - pad, maximum(allpos[1, :]) + pad)
+    ylims = (minimum(allpos[2, :]) - pad, maximum(allpos[2, :]) + pad)
+    if hasproperty(spec, :walls) || hasproperty(spec, :obstacles) || hasproperty(spec, :gates) || hasproperty(spec, :boundary)
+        # include scenery in the limits
+        xs, ys = Float64[], Float64[]
+        hasproperty(spec, :walls) && for w in spec.walls; append!(xs, w.x); append!(ys, w.y); end
+        hasproperty(spec, :obstacles) && for o in spec.obstacles
+            append!(xs, (o.center[1] - o.radius, o.center[1] + o.radius)); append!(ys, (o.center[2] - o.radius, o.center[2] + o.radius))
+        end
+        hasproperty(spec, :gates) && for g in spec.gates
+            append!(xs, (g.center[1] - g.radius, g.center[1] + g.radius)); append!(ys, (g.center[2] - g.radius, g.center[2] + g.radius))
+        end
+        hasproperty(spec, :boundary) && (append!(xs, (spec.boundary.center[1] - spec.boundary.radius, spec.boundary.center[1] + spec.boundary.radius));
+                                          append!(ys, (spec.boundary.center[2] - spec.boundary.radius, spec.boundary.center[2] + spec.boundary.radius)))
+        isempty(xs) || (xlims = (min(xlims[1], minimum(xs) - pad), max(xlims[2], maximum(xs) + pad));
+                        ylims = (min(ylims[1], minimum(ys) - pad), max(ylims[2], maximum(ys) + pad)))
     end
-    return nothing
+    limits!(ax, xlims..., ylims...)
+    record(fig, path, frames; framerate = fps) do k
+        k_obs[] = k
+        title[] = "t = $(round(times[min(k, length(times))], digits = 2))"
+    end
+    return path
 end
+
+# `animate(case, sol; path = ...)`: write the GIF next to the working directory by default.
+DifferentialGamesBenchmarks.animate(case::DifferentialGamesBenchmarks.BenchmarkCase, sol;
+                                    path::AbstractString = string(case.id) * ".gif", kwargs...) =
+    DifferentialGamesBenchmarks.animate(path, case, sol; kwargs...)
 
 function DifferentialGamesBenchmarks.dashboard(result::DifferentialGamesBenchmarks.ExperimentResult; preset::Symbol = :debug)
     fig = DifferentialGamesBenchmarks.gameplot(result.experiment.case, result.solution; preset = preset)

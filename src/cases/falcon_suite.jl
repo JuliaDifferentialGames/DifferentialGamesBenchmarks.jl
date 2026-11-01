@@ -69,3 +69,6 @@ const HALLWAY_PASSING_COMM_V1 = BenchmarkCase{Float64}(
     ["Outland, B. & Arya, H. A Fast, Convergent Algorithm for Solving Non-convex Partially-Decoupled Generalized Nash Equilibrium Problems (narrowing hallways problem)."],
 )
 register_case!(HALLWAY_PASSING_COMM_V1)
+
+register_visualizer!(RACING_AUSTIN_HAIRPIN_V1.id, (g, s) -> racing_visual_model(g, s; track = austin_hairpin_track()))
+register_visualizer!(HALLWAY_PASSING_COMM_V1.id, (g, s) -> hallway_visual_model(g, s; params = HallwayParameters(N = 300, d_comm = 0.5)))
