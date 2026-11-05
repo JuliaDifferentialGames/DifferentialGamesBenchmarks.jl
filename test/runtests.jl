@@ -14,6 +14,7 @@ using Test
     include("drone_racing_test.jl")
     include("spacecraft_test.jl")
     include("reference_lq_test.jl")
+    include("car_merging_test.jl")
     include("marl_cases_test.jl")
     include("falcon_agreement_test.jl")
     include("metadata_test.jl")

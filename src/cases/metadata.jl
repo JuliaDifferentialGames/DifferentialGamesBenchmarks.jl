@@ -72,6 +72,9 @@ _tag!(:standard, RACING_AUSTIN_NOMINAL_V1.id, RACING_AUSTIN_HAIRPIN_V1.id; const
       equilibrium = :generalized_nash)
 _tag!(:standard, DRONE_RACING_2D_V1.id, DRONE_RACING_3D_V1.id; constraints = [:control, :state, :shared],
       equilibrium = :generalized_nash, dynamics = :linear)
+_tag!(:standard, CAR_MERGING_2_V1.id, CAR_MERGING_3_V1.id, CAR_MERGING_4_V1.id, CAR_MERGING_5_V1.id,
+      CAR_MERGING_6_V1.id, CAR_MERGING_7_V1.id, CAR_MERGING_8_V1.id; constraints = [:shared],
+      equilibrium = :generalized_nash)
 # Spacecraft
 _tag!(:spacecraft, SPACECRAFT_PURSUIT_EVASION_V1.id; dynamics = :linear)
 _tag!(:spacecraft, SPACECRAFT_PURSUIT_EVASION_KEEPOUT_V1.id; dynamics = :linear, constraints = [:control, :shared],

@@ -49,6 +49,7 @@ include("cases/hallway_passing.jl")
 include("cases/racing.jl")
 include("cases/drone_racing.jl")
 include("cases/spacecraft.jl")
+include("cases/car_merging.jl")
 include("cases/falcon_suite.jl")
 include("cases/metadata.jl")
 
@@ -106,6 +107,23 @@ export
     step_aware_dynamics,
     agnostic_control_bounds,
     two_agent_visual_model,
+    CarMergingParameters,
+    car_merging_game,
+    car_merging_case,
+    car_merging_initial_states,
+    car_merging_lane_split,
+    car_bicycle_dynamics,
+    car_merging_evaluator,
+    car_merging_min_separation,
+    car_merging_lane_error,
+    car_merging_visual_model,
+    CAR_MERGING_2_V1,
+    CAR_MERGING_3_V1,
+    CAR_MERGING_4_V1,
+    CAR_MERGING_5_V1,
+    CAR_MERGING_6_V1,
+    CAR_MERGING_7_V1,
+    CAR_MERGING_8_V1,
     SIMPLE_PURSUIT_NOMINAL_V1,
     SIMPLE_PURSUIT_CAPTURE_RADIUS,
     simple_pursuit_evaluator,
