@@ -28,7 +28,10 @@ CairoMakie = "0.13, 0.15"
 DifferentialGamesBase = "0.1"
 DifferentialGamesBaseSolvers = "1"
 GLMakie = "0.10, 0.11"
+LinearAlgebra = "1"
 Makie = "0.21, 0.22, 0.24"
+Random = "1"
+Test = "1"
 julia = "1.11"
 
 [extras]
