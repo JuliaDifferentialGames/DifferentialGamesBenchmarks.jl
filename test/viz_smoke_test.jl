@@ -63,4 +63,12 @@ end
     experiment = Experiment(case, FNELQ(); evaluator = lq_formation_evaluator())
     result = run(experiment)
     @test dashboard(result) isa Makie.Figure
+
+    @testset "obstacles and gates are drawn" begin
+        for c in (HOMICIDAL_CHAUFFEUR_SINGLE_OBSTACLE_V1, DRONE_RACING_2D_V1)
+            gg = game(c)
+            ss = DifferentialGamesBase.solve(gg, ALGAMES(); verbose = false)
+            @test gameplot(c, ss) isa Makie.Figure
+        end
+    end
 end

@@ -22,7 +22,7 @@ const _HC_PURSUER_SPEED = 2.0
 const _HC_PURSUER_TURN_RATE_MAX = 1.0   # turning radius = speed / turn_rate_max = 2.0
 const _HC_EVADER_SPEED_MAX = 1.0
 
-function _build_homicidal_chauffeur_nominal()
+function _build_homicidal_chauffeur_nominal(; pursuer_extra = Any[], evader_extra = Any[])
     x0_pursuer = [0.0, 0.0, 0.0]  # x, y, heading (rad); starts pointing along +x
     x0_evader  = [3.0, 3.0]
 
@@ -33,21 +33,17 @@ function _build_homicidal_chauffeur_nominal()
                                                                 d_max = 0.3, weight = 1.0) +
                     DifferentialGamesBase.regularize_input(Rp; control_offset = 0, control_dim = 1)
     pursuer_obj = DifferentialGamesBase.minimize(pursuer_stage; player_id = 1)
+    pursuer_obj = solver_agnostic_objective(pursuer_obj, 1, (3, 2), (1, 2))
 
     evader_stage = DifferentialGamesBase.avoid_proximity(; i_offset = 0, j_offset = 3, pos_dim = 2,
                                                              d_min = HOMICIDAL_CHAUFFEUR_CAPTURE_RADIUS, weight = 1.0) +
                    DifferentialGamesBase.regularize_input(Re; control_offset = 1, control_dim = 2)
     evader_obj = DifferentialGamesBase.minimize(evader_stage; player_id = 2)
+    evader_obj = solver_agnostic_objective(evader_obj, 2, (3, 2), (1, 2))
 
     # Joint control vector is [φ (pursuer, 1) ; vx, vy (evader, 2)].
-    pursuer_turn_bound = DifferentialGamesBase.control_bounds(
-        1; control_offset = 0, control_dim = 1,
-        lower = [-_HC_PURSUER_TURN_RATE_MAX], upper = [_HC_PURSUER_TURN_RATE_MAX],
-    )
-    evader_speed_bound = DifferentialGamesBase.control_bounds(
-        2; control_offset = 1, control_dim = 2,
-        lower = fill(-_HC_EVADER_SPEED_MAX, 2), upper = fill(_HC_EVADER_SPEED_MAX, 2),
-    )
+    pursuer_turn_bound = agnostic_control_bounds(1, (1, 2), [-_HC_PURSUER_TURN_RATE_MAX], [_HC_PURSUER_TURN_RATE_MAX])
+    evader_speed_bound = agnostic_control_bounds(2, (1, 2), fill(-_HC_EVADER_SPEED_MAX, 2), fill(_HC_EVADER_SPEED_MAX, 2))
 
     # Pursuer: nonholonomic car at fixed speed w, steering via turn rate φ.
     pursuer_dynamics(x, u, p, t) = [_HC_PURSUER_SPEED * cos(x[3]), _HC_PURSUER_SPEED * sin(x[3]), u[1]]
@@ -55,10 +51,10 @@ function _build_homicidal_chauffeur_nominal()
     evader_dynamics(x, u, p, t) = u
 
     pursuer = DifferentialGamesBase.Player{Float64}(
-        1, 3, 1, x0_pursuer, pursuer_dynamics, pursuer_obj, [pursuer_turn_bound],
+        1, 3, 1, x0_pursuer, step_aware_dynamics(pursuer_dynamics, 0.1), pursuer_obj, Any[pursuer_turn_bound, pursuer_extra...],
     )
     evader = DifferentialGamesBase.Player{Float64}(
-        2, 2, 2, x0_evader, evader_dynamics, evader_obj, [evader_speed_bound],
+        2, 2, 2, x0_evader, step_aware_dynamics(evader_dynamics, 0.1), evader_obj, Any[evader_speed_bound, evader_extra...],
     )
 
     return DifferentialGamesBase.DifferentialGame([pursuer, evader], 5.0, 0.1)

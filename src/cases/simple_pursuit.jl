@@ -35,17 +35,17 @@ function _build_simple_pursuit_nominal()
     pursuer_stage = DifferentialGamesBase.maintain_proximity(; i_offset = 0, j_offset = 2, pos_dim = 2,
                                                                 d_max = 0.3, weight = 1.0) +
                     DifferentialGamesBase.regularize_input(R; control_offset = 0, control_dim = m)
-    pursuer_obj = DifferentialGamesBase.minimize(pursuer_stage; player_id = 1)
+    pursuer_obj = solver_agnostic_objective(DifferentialGamesBase.minimize(pursuer_stage; player_id = 1), 1, (2, 2), (2, 2))
 
     evader_stage = DifferentialGamesBase.avoid_proximity(; i_offset = 0, j_offset = 2, pos_dim = 2,
                                                              d_min = SIMPLE_PURSUIT_CAPTURE_RADIUS, weight = 1.0) +
                    DifferentialGamesBase.regularize_input(R; control_offset = 2, control_dim = m)
-    evader_obj = DifferentialGamesBase.minimize(evader_stage; player_id = 2)
+    evader_obj = solver_agnostic_objective(DifferentialGamesBase.minimize(evader_stage; player_id = 2), 2, (2, 2), (2, 2))
 
     # Single-integrator kinematics: ẋᵢ = uᵢ (continuous-time RHS; solvers
     # discretize internally per DifferentialGamesBaseSolvers' RK4 convention).
-    pursuer = DifferentialGamesBase.Player{Float64}(1, n, m, x0_pursuer, (x, u, p, t) -> u, pursuer_obj, [])
-    evader  = DifferentialGamesBase.Player{Float64}(2, n, m, x0_evader,  (x, u, p, t) -> u, evader_obj,  [])
+    pursuer = DifferentialGamesBase.Player{Float64}(1, n, m, x0_pursuer, step_aware_dynamics((x, u, p, t) -> u, 0.1), pursuer_obj, [])
+    evader  = DifferentialGamesBase.Player{Float64}(2, n, m, x0_evader,  step_aware_dynamics((x, u, p, t) -> u, 0.1), evader_obj,  [])
 
     return DifferentialGamesBase.DifferentialGame([pursuer, evader], 5.0, 0.1)
 end

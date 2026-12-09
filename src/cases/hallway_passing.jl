@@ -123,11 +123,9 @@ function hallway_game(p::HallwayParameters = HallwayParameters())
             end,
             dim = 2)
 
-        bounds = DifferentialGamesBase.ControlBounds(i;
-            control_offset = 0, control_dim = n_u,
-            lower = [0.0, -p.ω_max], upper = [p.v_max, p.ω_max])
+        bounds = agnostic_control_bounds(i, fill(n_u, n_p), [0.0, -p.ω_max], [p.v_max, p.ω_max])
 
-        DifferentialGamesBase.PlayerSpec(i, n_x, n_u, starts[i], dyn,
+        DifferentialGamesBase.PlayerSpec(i, n_x, n_u, starts[i], step_aware_dynamics(dyn, p.dt),
             DifferentialGamesBase.PlayerObjective(i, stage, term),
             [bounds, wall])
     end

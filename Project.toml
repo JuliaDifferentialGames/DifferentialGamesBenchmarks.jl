@@ -11,15 +11,18 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 [weakdeps]
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 DifferentialGamesBaseSolvers = "b83b0c57-42fa-43ab-a182-d5be40f43772"
+DifferentialGamesMARL = "c4ff17ee-0cc4-4049-b662-e318a6a24839"
 GLMakie = "e9467ef8-e4e7-5192-8a1a-b1aee30e663a"
 Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
 
 [sources]
 DifferentialGamesBase = {url = "https://github.com/JuliaDifferentialGames/DifferentialGamesBase.jl", rev = "main"}
 DifferentialGamesBaseSolvers = {url = "https://github.com/JuliaDifferentialGames/DifferentialGamesBaseSolvers.jl", rev = "main"}
+DifferentialGamesMARL = {url = "https://github.com/JuliaDifferentialGames/DifferentialGamesMARL.jl", rev = "main"}
 
 [extensions]
 DifferentialGamesBenchmarksGLMakieExt = ["Makie", "GLMakie"]
+DifferentialGamesBenchmarksMARLExt = ["DifferentialGamesMARL"]
 DifferentialGamesBenchmarksSolversExt = ["DifferentialGamesBaseSolvers"]
 DifferentialGamesBenchmarksVizExt = ["Makie", "CairoMakie"]
 
@@ -27,6 +30,7 @@ DifferentialGamesBenchmarksVizExt = ["Makie", "CairoMakie"]
 CairoMakie = "0.13, 0.15"
 DifferentialGamesBase = "0.1"
 DifferentialGamesBaseSolvers = "1"
+DifferentialGamesMARL = "0.1"
 GLMakie = "0.10, 0.11"
 Makie = "0.21, 0.22, 0.24"
 julia = "1.11"
@@ -34,7 +38,8 @@ julia = "1.11"
 [extras]
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 DifferentialGamesBaseSolvers = "b83b0c57-42fa-43ab-a182-d5be40f43772"
+DifferentialGamesMARL = "c4ff17ee-0cc4-4049-b662-e318a6a24839"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "CairoMakie", "DifferentialGamesBaseSolvers"]
+test = ["Test", "CairoMakie", "DifferentialGamesBaseSolvers", "DifferentialGamesMARL"]

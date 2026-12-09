@@ -124,3 +124,51 @@ is not fixed here and should be tracked separately in
 | `CaseID(:HallwayPassing, :Communication, v"1")` | The hallway with a hard communication range (convoy constraint), 30 s |
 | `austin_benchmark_initial_conditions()` | The 50 initial conditions of the FALCON-vs-DG-SQP comparison and the Python DG-SQP results on them |
 | `racing_game_from_ic(i)` | The Austin racing game started from the `i`-th of them |
+
+## Benchmark families
+
+Cases are organised into five collections. The family is a label (see `cases_in_family`, `case_metadata`), not part of
+the game types: `game(case)` is always a plain `DifferentialGamesBase` problem, and `CaseMetadata` records the actual
+mathematical properties (structure, time model, uncertainty, information, dynamics, constraints, equilibrium, reference).
+
+| Family | Purpose | Cases |
+| --- | --- | --- |
+| `:classical` | Correctness against established differential-game theory | Simple Pursuit, Homicidal Chauffeur (+ `SingleObstacle`, `ObstacleCorridor`, `MultipleObstacles`), Game of Two Cars, Lady in the Lake |
+| `:standard` | Competitive nonlinear multi-agent planning (the former "FALCON suite") | Hallway Passing (+ communication), Racing Austin (+ hairpin, 50 ICs), Drone Racing (`Planar`, `Spatial`) |
+| `:marl` | Learning-based comparison (optional, needs `DifferentialGamesMARL`) | MADDPG-paper tasks: `MARLCooperativeNavigation`, `MARLPredatorPrey`, `MARLPhysicalDeception`, `MARLKeepAway` |
+| `:spacecraft` | Orbital games in the planar HCW frame, implemented directly in Julia | `SpacecraftPursuitEvasion` (+ `KeepOut`), `LadyBanditGuard` (`OneVsOne`, `TwoVsTwo`), `SunBlocking`, `SpacecraftInspection` |
+| `:reference` | Analytical correctness checks for solvers | LQ Formation, `LQReference.GeneralSum`, `LQReference.Symmetric`, stochastic / chance-constrained LQ |
+
+```julia
+cases_in_family(:spacecraft)            # CaseIDs
+case_metadata(HOMICIDAL_CHAUFFEUR_CORRIDOR_V1)
+```
+
+### What is and is not validated
+
+* **Homicidal Chauffeur with obstacles.** The obstacles are hard private state constraints on *both* players, not penalties.
+  All three layouts are solved by `ALGAMES` to a feasible plan; `:obstacle_clearance_min` is recomputed from the trajectories.
+  The obstacle-free game remains the reference case. (A first corridor with a 0.8 gap was not solved; the shipped gap is 1.2.)
+* **Drone racing.** Planar and 3D double integrators with a clock state (solvers disagree on what they pass as `t` to a stage
+  cost, so time-dependent references read the clock from the state). `ALGAMES` converges, all gates are passed and the
+  separation constraint holds. Gate crossing is a tracking reference plus the `:gates_passed_min` metric, not a hard constraint.
+  The rigid-body quadrotor tier is **not** implemented.
+* **Spacecraft.** Planar HCW only (no eccentric / CR3BP dynamics). Initial states lie on drift-free relative orbits
+  (`ẏ = −2x`): a spacecraft at rest off the origin drifts away exponentially and swamps every game. Pursuit–Evasion,
+  Lady–Bandit–Guard (the bandit reaches the lady), Sun-Blocking and Inspection (inspection succeeds) all solve with ALGAMES
+  and FALCON, but the two solvers can land on *different* local equilibria (Pursuit–Evasion: ALGAMES captures, FALCON's
+  plan escapes). **Sun-Blocking still produces no shadowing (`:shadow_fraction = 0`)**: treat it as a challenge case. The
+  `KeepOut` pursuit–evasion variant does not converge with ALGAMES. Inspection uses a fixed horizon, not a variable-duration game.
+* **Solver-agnostic by construction.** ALGAMES treats a `SeparableDynamics` function as the continuous right-hand side and
+  hands costs/constraints the *joint* vectors; FALCON treats it as the discrete one-step map and hands them the player's *own*
+  `(x, u)` plus every player's trajectory in `p.z_full`. All cases therefore use `step_aware_dynamics` (RK4 step when
+  `p` carries `:timestep`, continuous RHS otherwise), `solver_agnostic_objective` (rebuilds the joint vectors from
+  `p.z_full`) and `agnostic_control_bounds` (a bound that reads the right block of either vector; `ControlBounds`'
+  single offset cannot).
+* **Reference games.** `lq_feedback_nash_costs` is a from-scratch coupled Riccati recursion; `FNELQ` matches it to
+  round-off on both LQ cases. A zero-sum LQ reference is *not* provided: `LQStageCost` requires PSD weights.
+* **MARL.** Registered by the package extension when `DifferentialGamesMARL` is loaded. These are the MADDPG-paper *tasks*
+  as built by `DifferentialGamesMARL` (separable point masses; pushing contacts replaced by constraints), not bit-compatible
+  ports of the MPE / PettingZoo / VMAS code. VMAS and BenchMARL tasks are not included.
+* The `:nash_residual` metric is still the cost-consistency check described above, not an optimality measure; it has **not**
+  been renamed or replaced by an independent best-response gap.
